@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
@@ -70,7 +70,7 @@ export default function ProfileScreen() {
         <ActionRow
           icon="pencil"
           label="Edit Profile"
-          onPress={() => {}}
+          onPress={() => router.push('/settings/edit-profile')}
           colors={colors}
         />
         <ActionRow
@@ -83,7 +83,7 @@ export default function ProfileScreen() {
         <ActionRow
           icon="bell.fill"
           label="Notifications"
-          onPress={() => {}}
+          onPress={() => Linking.openSettings()}
           colors={colors}
         />
       </Animated.View>

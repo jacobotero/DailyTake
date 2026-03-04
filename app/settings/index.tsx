@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, Alert, Linking } from 'react-native';
 import { router } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Button } from '@/components/ui/button';
@@ -33,7 +33,7 @@ export default function SettingsScreen() {
         <SettingRow
           icon="bell.fill"
           label="Notifications"
-          onPress={() => {}}
+          onPress={() => Linking.openSettings()}
           colors={colors}
         />
         <SettingRow

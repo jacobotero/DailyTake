@@ -16,6 +16,9 @@ export async function initRevenueCat(userId?: string): Promise<void> {
 
   const apiKey = Platform.OS === 'ios' ? REVENUECAT_API_KEY_APPLE : REVENUECAT_API_KEY_GOOGLE;
 
+  // Skip init if placeholder keys are still set
+  if (apiKey.startsWith('your_')) return;
+
   Purchases.configure({ apiKey, appUserID: userId });
 
   if (__DEV__) {
