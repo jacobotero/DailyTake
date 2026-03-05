@@ -111,12 +111,31 @@ export default function TodayScreen() {
           <Text style={[styles.promptTextLarge, { color: colors.textSecondary }]}>{prompt.text}</Text>
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(250).duration(500).springify()} style={[styles.yourTakeBox, { backgroundColor: colors.surface, borderColor: Brand.orange }]}>
-          <View style={styles.yourTakeHeader}>
-            <IconSymbol name="checkmark.circle.fill" size={18} color={Brand.orange} />
-            <Text style={[styles.yourTakeLabel, { color: Brand.orange }]}>YOUR TAKE</Text>
-          </View>
-          <Text style={[styles.yourTakeBody, { color: colors.text }]}>{todayTake!.body}</Text>
+        <Animated.View entering={FadeInDown.delay(250).duration(500).springify()}>
+          <Pressable
+            style={[styles.yourTakeBox, { backgroundColor: colors.surface, borderColor: Brand.orange }]}
+            onPress={() => router.push(`/take/${todayTake!.id}`)}
+          >
+            <View style={styles.yourTakeHeader}>
+              <IconSymbol name="checkmark.circle.fill" size={18} color={Brand.orange} />
+              <Text style={[styles.yourTakeLabel, { color: Brand.orange }]}>YOUR TAKE</Text>
+            </View>
+            <Text style={[styles.yourTakeBody, { color: colors.text }]}>{todayTake!.body}</Text>
+            <View style={[styles.yourTakeFooter, { borderTopColor: colors.border }]}>
+              <View style={styles.yourTakeStat}>
+                <IconSymbol name="heart.fill" size={14} color={colors.textTertiary} />
+                <Text style={[styles.yourTakeStatText, { color: colors.textTertiary }]}>{todayTake!.like_count}</Text>
+              </View>
+              <View style={styles.yourTakeStat}>
+                <IconSymbol name="bubble.left.fill" size={14} color={colors.textTertiary} />
+                <Text style={[styles.yourTakeStatText, { color: colors.textTertiary }]}>{todayTake!.reply_count}</Text>
+              </View>
+              <View style={styles.yourTakeViewHint}>
+                <Text style={[styles.yourTakeViewText, { color: colors.textTertiary }]}>View comments</Text>
+                <IconSymbol name="chevron.right" size={12} color={colors.textTertiary} />
+              </View>
+            </View>
+          </Pressable>
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(400).duration(400).springify()}>
@@ -327,6 +346,33 @@ const styles = StyleSheet.create({
   yourTakeBody: {
     ...Typography.body,
     lineHeight: 24,
+  },
+  yourTakeFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingTop: Spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: Spacing.xs,
+  },
+  yourTakeStat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  yourTakeStatText: {
+    ...Typography.caption,
+    fontWeight: '600',
+  },
+  yourTakeViewHint: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 3,
+  },
+  yourTakeViewText: {
+    ...Typography.caption,
   },
   feedBtn: { width: '100%' },
   emptyState: {
