@@ -219,7 +219,7 @@ export default function WelcomeScreen() {
           onPress={() => router.push('/(auth)/phone-verify')}
           style={styles.cta}
         >
-          Get Started
+          Continue with Email
         </Button>
         <Text style={styles.terms}>
           By continuing, you agree to our Terms & Privacy Policy
