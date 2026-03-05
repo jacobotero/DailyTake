@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Session, User } from '@supabase/supabase-js';
+import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/types';
 
@@ -23,6 +24,7 @@ type AuthContextType = AuthState & {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
   const [state, setState] = useState<AuthState>({
     session: null,
     user: null,
@@ -60,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             isNewUser: !profile,
           });
         } else {
+          queryClient.clear();
           setState({
             session: null,
             user: null,

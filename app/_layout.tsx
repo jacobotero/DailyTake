@@ -109,6 +109,18 @@ function RootNavigator() {
           headerBackTitle: 'Settings',
         }}
       />
+      <Stack.Screen
+        name="settings/edit-profile"
+        options={{
+          headerShown: true,
+          title: 'Edit Profile',
+          headerBackTitle: 'Profile',
+        }}
+      />
+      <Stack.Screen
+        name="auth/callback"
+        options={{ headerShown: false }}
+      />
     </Stack>
   );
 }
