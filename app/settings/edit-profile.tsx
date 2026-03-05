@@ -7,12 +7,17 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Pressable,
+  Alert,
 } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '@/providers/auth-provider';
+import { uploadAvatar } from '@/lib/api/profiles';
 import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/ui/avatar';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Brand, Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
@@ -20,12 +25,32 @@ export default function EditProfileScreen() {
   const insets = useSafeAreaInsets();
   const colorScheme = useColorScheme() ?? 'dark';
   const colors = Colors[colorScheme];
-  const { profile, updateProfile } = useAuth();
+  const { profile, updateProfile, user } = useAuth();
 
   const [username, setUsername] = useState(profile?.username ?? '');
   const [bio, setBio] = useState(profile?.bio ?? '');
+  const [localAvatarUri, setLocalAvatarUri] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const handlePickImage = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Allow access to your photo library to set a profile picture.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      setLocalAvatarUri(result.assets[0].uri);
+    }
+  };
 
   const handleSave = async () => {
     if (username.trim().length < 3) {
@@ -34,17 +59,32 @@ export default function EditProfileScreen() {
     }
     setLoading(true);
     setError('');
-    const { error: err } = await updateProfile({
-      username: username.trim().toLowerCase(),
-      bio: bio.trim() || null,
-    });
-    setLoading(false);
-    if (err) {
-      setError(err.message);
-    } else {
-      router.back();
+    try {
+      let avatarUrl = profile?.avatar_url ?? null;
+
+      if (localAvatarUri && user) {
+        avatarUrl = await uploadAvatar(user.id, localAvatarUri);
+      }
+
+      const { error: err } = await updateProfile({
+        username: username.trim().toLowerCase(),
+        bio: bio.trim() || null,
+        avatar_url: avatarUrl,
+      });
+
+      if (err) {
+        setError(err.message);
+      } else {
+        router.back();
+      }
+    } catch (e: any) {
+      setError(e.message ?? 'Something went wrong');
+    } finally {
+      setLoading(false);
     }
   };
+
+  const displayUri = localAvatarUri ?? profile?.avatar_url ?? null;
 
   return (
     <KeyboardAvoidingView
@@ -60,8 +100,17 @@ export default function EditProfileScreen() {
       >
         <Text style={[styles.title, { color: colors.text }]}>Edit Profile</Text>
 
+        {/* Avatar picker */}
         <View style={styles.avatarRow}>
-          <Avatar uri={profile?.avatar_url} name={profile?.username ?? '?'} size="xl" />
+          <Pressable onPress={handlePickImage} style={styles.avatarPressable}>
+            <Avatar uri={displayUri} name={profile?.username ?? '?'} size="xl" />
+            <View style={styles.avatarOverlay}>
+              <IconSymbol name="camera.fill" size={18} color="#fff" />
+            </View>
+          </Pressable>
+          <Text style={[styles.avatarHint, { color: colors.textTertiary }]}>
+            Tap to change photo
+          </Text>
         </View>
 
         <View style={styles.field}>
@@ -121,7 +170,25 @@ const styles = StyleSheet.create({
   },
   avatarRow: {
     alignItems: 'center',
+    gap: Spacing.sm,
     paddingVertical: Spacing.md,
+  },
+  avatarPressable: {
+    position: 'relative',
+  },
+  avatarOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: Brand.orange,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarHint: {
+    ...Typography.caption,
   },
   field: {
     gap: Spacing.sm,

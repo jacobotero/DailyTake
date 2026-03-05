@@ -20,6 +20,7 @@ const MAPPING = {
   'person.fill': 'person',
   'person.crop.circle': 'account-circle',
   // Actions
+  'camera.fill': 'camera-alt',
   'heart.fill': 'favorite',
   'heart': 'favorite-border',
   'bubble.left.fill': 'chat-bubble',

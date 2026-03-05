@@ -1,6 +1,23 @@
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/types';
 
+export async function uploadAvatar(userId: string, localUri: string): Promise<string> {
+  const response = await fetch(localUri);
+  const blob = await response.blob();
+  const ext = localUri.split('.').pop()?.toLowerCase() ?? 'jpg';
+  const path = `${userId}/avatar.${ext}`;
+
+  const { error } = await supabase.storage
+    .from('avatars')
+    .upload(path, blob, { contentType: `image/${ext}`, upsert: true });
+
+  if (error) throw new Error(error.message);
+
+  const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+  // Bust cache so the new image loads immediately
+  return `${data.publicUrl}?t=${Date.now()}`;
+}
+
 export async function getProfile(userId: string): Promise<Profile | null> {
   const { data } = await supabase
     .from('profiles')
