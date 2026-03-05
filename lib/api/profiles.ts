@@ -14,8 +14,7 @@ export async function uploadAvatar(userId: string, localUri: string): Promise<st
   if (error) throw new Error(error.message);
 
   const { data } = supabase.storage.from('avatars').getPublicUrl(path);
-  // Bust cache so the new image loads immediately
-  return `${data.publicUrl}?t=${Date.now()}`;
+  return data.publicUrl;
 }
 
 export async function getProfile(userId: string): Promise<Profile | null> {

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { View, Text, StyleSheet, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { Brand, Colors } from '@/constants/theme';
@@ -49,6 +50,7 @@ export function Avatar({
   const colors = Colors[colorScheme];
   const dimension = SIZES[size];
   const fontSize = FONT_SIZES[size];
+  const [imgError, setImgError] = useState(false);
 
   const containerStyle: ViewStyle = {
     width: dimension,
@@ -60,12 +62,13 @@ export function Avatar({
 
   return (
     <View style={[containerStyle, styles.container, style]}>
-      {uri ? (
+      {uri && !imgError ? (
         <Image
           source={{ uri }}
           style={[containerStyle, styles.image]}
           contentFit="cover"
           transition={200}
+          onError={() => setImgError(true)}
         />
       ) : (
         <View
