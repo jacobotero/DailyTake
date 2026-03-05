@@ -4,12 +4,12 @@ import type { Profile } from '@/lib/types';
 export async function uploadAvatar(userId: string, localUri: string): Promise<string> {
   const response = await fetch(localUri);
   const blob = await response.blob();
-  const ext = localUri.split('.').pop()?.toLowerCase() ?? 'jpg';
-  const path = `${userId}/avatar.${ext}`;
+  // Use a timestamp in the filename so expo-image never serves a stale cached version
+  const path = `${userId}/avatar_${Date.now()}.jpg`;
 
   const { error } = await supabase.storage
     .from('avatars')
-    .upload(path, blob, { contentType: `image/${ext}`, upsert: true });
+    .upload(path, blob, { contentType: 'image/jpeg', upsert: false });
 
   if (error) throw new Error(error.message);
 
