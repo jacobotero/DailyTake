@@ -118,6 +118,14 @@ function RootNavigator() {
         }}
       />
       <Stack.Screen
+        name="settings/notifications"
+        options={{
+          headerShown: true,
+          title: 'Notifications',
+          headerBackTitle: 'Profile',
+        }}
+      />
+      <Stack.Screen
         name="my-takes"
         options={{
           headerShown: true,

@@ -1,3 +1,19 @@
+export type NotificationPrefs = {
+  daily_prompt: boolean;
+  likes: boolean;
+  comments: boolean;
+  friend_requests: boolean;
+  streak_reminder: boolean;
+};
+
+export const DEFAULT_NOTIF_PREFS: NotificationPrefs = {
+  daily_prompt: true,
+  likes: true,
+  comments: true,
+  friend_requests: true,
+  streak_reminder: true,
+};
+
 export type Profile = {
   id: string;
   username: string;
@@ -8,6 +24,7 @@ export type Profile = {
   longest_streak: number;
   last_take_date: string | null;
   push_token: string | null;
+  notification_prefs: NotificationPrefs | null;
   created_at: string;
 };
 

@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, Pressable, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
@@ -87,7 +87,7 @@ export default function ProfileScreen() {
         <ActionTile
           icon="bell.fill"
           label="Notifications"
-          onPress={() => Linking.openSettings()}
+          onPress={() => router.push('/settings/notifications')}
           colors={colors}
         />
       </Animated.View>
