@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { FeedList } from '@/components/feed/feed-list';
-import { useTodayPrompt } from '@/hooks/use-today-prompt';
+import { useDayStatus } from '@/hooks/use-today-prompt';
 import { useTodayTake } from '@/hooks/use-take';
 import { useFeed } from '@/hooks/use-feed';
 import { Brand, Colors, Radius, Spacing, Typography } from '@/constants/theme';
@@ -15,14 +15,16 @@ export default function FeedScreen() {
   const colors = Colors[colorScheme];
   const [sortBy, setSortBy] = useState<'likes' | 'recent'>('likes');
 
-  const { data: prompt } = useTodayPrompt();
+  const { data: dayStatus } = useDayStatus();
+  // Use live prompt if available, otherwise fall back to yesterday's so the feed still works
+  const prompt = dayStatus?.livePrompt ?? dayStatus?.yesterdayPrompt ?? null;
   const { data: todayTake } = useTodayTake(prompt?.id);
   const { friendsTakes, allTakes, isLoading, refetch } = useFeed(prompt?.id, sortBy);
 
   const hasSubmitted = !!todayTake;
 
-  // Feed lock: must submit a take before seeing the feed
-  if (!hasSubmitted && prompt) {
+  // Feed lock: must submit a take before seeing the feed (only when live prompt is active)
+  if (!hasSubmitted && dayStatus?.livePrompt) {
     return (
       <View style={[styles.lockedContainer, { backgroundColor: colors.background, paddingTop: insets.top }]}>
         <View style={styles.lockedContent}>
@@ -44,7 +46,9 @@ export default function FeedScreen() {
 
       {prompt && (
         <View style={[styles.promptBanner, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.promptLabel, { color: Brand.orange }]}>{"TODAY'S PROMPT"}</Text>
+          <Text style={[styles.promptLabel, { color: Brand.orange }]}>
+            {dayStatus?.livePrompt ? "TODAY'S PROMPT" : "YESTERDAY'S PROMPT"}
+          </Text>
           <Text style={[styles.promptText, { color: colors.text }]} numberOfLines={2}>
             {prompt.text}
           </Text>

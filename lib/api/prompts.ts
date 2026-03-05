@@ -7,19 +7,21 @@ export type DayStatus = {
   yesterdayPrompt: Prompt | null;
 };
 
-function currentTimeString(): string {
+function currentUTCTimeString(): string {
   const now = new Date();
   return [
-    String(now.getHours()).padStart(2, '0'),
-    String(now.getMinutes()).padStart(2, '0'),
-    String(now.getSeconds()).padStart(2, '0'),
+    String(now.getUTCHours()).padStart(2, '0'),
+    String(now.getUTCMinutes()).padStart(2, '0'),
+    String(now.getUTCSeconds()).padStart(2, '0'),
   ].join(':');
 }
 
 export async function getDayStatus(): Promise<DayStatus> {
-  const today = new Date().toISOString().split('T')[0];
+  // Use UTC date to match how Supabase stores scheduled_date and scheduled_time
+  const now = new Date();
+  const today = now.toISOString().split('T')[0];
   const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
-  const currentTime = currentTimeString();
+  const currentTime = currentUTCTimeString();
 
   const [todayRes, yesterdayRes] = await Promise.all([
     supabase.from('prompts').select('*').eq('scheduled_date', today).single(),
