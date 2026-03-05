@@ -118,6 +118,14 @@ function RootNavigator() {
         }}
       />
       <Stack.Screen
+        name="my-takes"
+        options={{
+          headerShown: true,
+          title: 'My Takes',
+          headerBackTitle: 'Profile',
+        }}
+      />
+      <Stack.Screen
         name="auth/callback"
         options={{ headerShown: false }}
       />

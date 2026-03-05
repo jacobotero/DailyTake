@@ -29,12 +29,6 @@ import { useAuth } from '@/providers/auth-provider';
 import { Brand, Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
-const CATEGORY_META: Record<string, { label: string; emoji: string; color: string }> = {
-  hot_take: { label: 'HOT TAKE', emoji: '🔥', color: '#FF6B35' },
-  prediction: { label: 'PREDICTION', emoji: '🔮', color: '#A78BFA' },
-  thought_experiment: { label: 'THOUGHT EXPERIMENT', emoji: '🧠', color: '#34D399' },
-};
-
 const MAX_LENGTH = 500;
 
 export default function TodayScreen() {
@@ -63,7 +57,6 @@ export default function TodayScreen() {
 
   const isLoading = promptLoading || takeLoading;
   const hasSubmitted = !!todayTake;
-  const category = prompt ? (CATEGORY_META[prompt.category] ?? CATEGORY_META.hot_take) : null;
   const isNearLimit = text.length > MAX_LENGTH * 0.85;
 
   if (isLoading) {
@@ -104,10 +97,7 @@ export default function TodayScreen() {
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(100).duration(500).springify()} style={styles.submittedPromptBox}>
-          <View style={[styles.categoryPill, { backgroundColor: `${category!.color}20` }]}>
-            <Text style={styles.categoryEmoji}>{category!.emoji}</Text>
-            <Text style={[styles.categoryLabel, { color: category!.color }]}>{category!.label}</Text>
-          </View>
+          <Text style={[styles.promptLabel, { color: Brand.orange }]}>{"TODAY'S PROMPT"}</Text>
           <Text style={[styles.promptTextLarge, { color: colors.textSecondary }]}>{prompt.text}</Text>
         </Animated.View>
 
@@ -137,24 +127,21 @@ export default function TodayScreen() {
       <View style={[styles.fullScreen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
 
         {/* Top bar */}
-        <Animated.View entering={FadeIn.duration(400)} style={styles.topBar}>
-          <View style={[styles.categoryPill, { backgroundColor: `${category!.color}20` }]}>
-            <Text style={styles.categoryEmoji}>{category!.emoji}</Text>
-            <Text style={[styles.categoryLabel, { color: category!.color }]}>{category!.label}</Text>
-          </View>
-          {streak.current > 0 && (
+        {streak.current > 0 && (
+          <Animated.View entering={FadeIn.duration(400)} style={styles.topBar}>
             <View style={styles.streakPill}>
               <Text style={styles.streakEmoji}>🔥</Text>
-              <Text style={[styles.streakText, { color: Brand.orange }]}>{streak.current}</Text>
+              <Text style={[styles.streakText, { color: Brand.orange }]}>{streak.current} day streak</Text>
             </View>
-          )}
-        </Animated.View>
+          </Animated.View>
+        )}
 
         {/* Prompt — center of screen */}
         <Animated.View
           entering={FadeInUp.delay(100).duration(600).springify()}
           style={styles.promptCenter}
         >
+          <Text style={[styles.promptLabel, { color: Brand.orange }]}>{"TODAY'S PROMPT"}</Text>
           <Text style={[styles.promptTextHuge, { color: colors.text }]}>{prompt.text}</Text>
           <Text style={[styles.promptHint, { color: colors.textTertiary }]}>
             {"What's your take?"}
@@ -214,25 +201,9 @@ const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   fullScreen: { flex: 1 },
   topBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     paddingHorizontal: Spacing.xl,
     paddingVertical: Spacing.lg,
-  },
-  categoryPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
-    borderRadius: Radius.full,
-  },
-  categoryEmoji: { fontSize: 14 },
-  categoryLabel: {
-    ...Typography.captionSmall,
-    fontWeight: '700',
-    letterSpacing: 1,
+    alignItems: 'flex-start',
   },
   streakPill: {
     flexDirection: 'row',
@@ -248,7 +219,12 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     paddingHorizontal: Spacing['2xl'],
-    gap: Spacing.lg,
+    gap: Spacing.md,
+  },
+  promptLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.5,
   },
   promptTextHuge: {
     fontSize: 30,

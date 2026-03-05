@@ -72,6 +72,12 @@ export default function ProfileScreen() {
           colors={colors}
         />
         <ActionTile
+          icon="clock.fill"
+          label="My Takes"
+          onPress={() => router.push('/my-takes')}
+          colors={colors}
+        />
+        <ActionTile
           icon="crown.fill"
           label="Premium"
           onPress={() => router.push('/settings/subscription')}
