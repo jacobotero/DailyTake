@@ -102,7 +102,7 @@ export default function TodayScreen() {
           <Text style={styles.comingSoonBannerEmoji}>⏳</Text>
           <View style={styles.comingSoonBannerText}>
             <Text style={[styles.comingSoonTitle, { color: Brand.orange }]}>{"New prompt dropping today"}</Text>
-            <Text style={[styles.comingSoonSub, { color: colors.textSecondary }]}>{"Check back between 12pm – 6pm"}</Text>
+            <Text style={[styles.comingSoonSub, { color: colors.textSecondary }]}>{"Check back later"}</Text>
           </View>
         </Animated.View>
 
@@ -169,7 +169,7 @@ export default function TodayScreen() {
           <Text style={styles.emptyEmoji}>⏳</Text>
           <Text style={[styles.emptyTitle, { color: colors.text }]}>{"No prompt yet today"}</Text>
           <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-            {"Today's prompt drops between 12pm – 6pm.\nTurn on notifications so you don't miss it!"}
+            {"Today's prompt drops at a random time.\nTurn on notifications so you don't miss it!"}
           </Text>
         </Animated.View>
       </View>
