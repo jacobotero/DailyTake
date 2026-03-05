@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Image } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
@@ -12,7 +12,11 @@ export default function WelcomeScreen() {
     <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <View style={styles.hero}>
         <Animated.View entering={FadeInUp.delay(200).duration(600).springify()}>
-          <Text style={styles.emoji}>🔥</Text>
+          <Image
+            source={require('@/assets/images/icon.png')}
+            style={styles.logo}
+            resizeMode="contain"
+          />
         </Animated.View>
 
         <Animated.View entering={FadeInUp.delay(400).duration(600).springify()}>
@@ -74,8 +78,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.lg,
   },
-  emoji: {
-    fontSize: 64,
+  logo: {
+    width: 100,
+    height: 100,
+    borderRadius: 22,
     marginBottom: Spacing.sm,
   },
   title: {
