@@ -1,18 +1,41 @@
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { useState, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ActivityIndicator,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated';
-import { PromptCard } from '@/components/prompt/prompt-card';
-import { TakeInput } from '@/components/take/take-input';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeInUp,
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+} from 'react-native-reanimated';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { Button } from '@/components/ui/button';
 import { useTodayPrompt } from '@/hooks/use-today-prompt';
 import { useTodayTake, useSubmitTake } from '@/hooks/use-take';
 import { useStreak } from '@/hooks/use-streak';
 import { useAuth } from '@/providers/auth-provider';
-import { Brand, Colors, Spacing, Typography } from '@/constants/theme';
+import { Brand, Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+
+const CATEGORY_META: Record<string, { label: string; emoji: string; color: string }> = {
+  hot_take: { label: 'HOT TAKE', emoji: '🔥', color: '#FF6B35' },
+  prediction: { label: 'PREDICTION', emoji: '🔮', color: '#A78BFA' },
+  thought_experiment: { label: 'THOUGHT EXPERIMENT', emoji: '🧠', color: '#34D399' },
+};
+
+const MAX_LENGTH = 500;
 
 export default function TodayScreen() {
   const insets = useSafeAreaInsets();
@@ -20,185 +43,296 @@ export default function TodayScreen() {
   const colors = Colors[colorScheme];
   useAuth();
   const streak = useStreak();
+  const [text, setText] = useState('');
+  const inputRef = useRef<TextInput>(null);
 
   const { data: prompt, isLoading: promptLoading } = useTodayPrompt();
   const { data: todayTake, isLoading: takeLoading } = useTodayTake(prompt?.id);
   const submitMutation = useSubmitTake();
 
-  const handleSubmit = (body: string) => {
-    if (!prompt) return;
-    submitMutation.mutate({ promptId: prompt.id, body });
+  const submitScale = useSharedValue(1);
+  const submitStyle = useAnimatedStyle(() => ({ transform: [{ scale: submitScale.value }] }));
+
+  const handleSubmit = () => {
+    if (!prompt || text.trim().length === 0) return;
+    submitScale.value = withSpring(0.96, {}, () => {
+      submitScale.value = withSpring(1);
+    });
+    submitMutation.mutate({ promptId: prompt.id, body: text.trim() });
   };
 
   const isLoading = promptLoading || takeLoading;
   const hasSubmitted = !!todayTake;
+  const category = prompt ? (CATEGORY_META[prompt.category] ?? CATEGORY_META.hot_take) : null;
+  const isNearLimit = text.length > MAX_LENGTH * 0.85;
 
-  return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={[
-        styles.content,
-        { paddingTop: insets.top + Spacing.lg, paddingBottom: insets.bottom + Spacing['4xl'] },
-      ]}
-    >
-      {/* Header */}
-      <Animated.View entering={FadeIn.duration(400)} style={styles.header}>
-        <View>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Today</Text>
-          {streak.current > 0 && (
-            <View style={styles.streakRow}>
-              <Text style={styles.streakEmoji}>🔥</Text>
-              <Text style={[styles.streakText, { color: Brand.orange }]}>
-                {streak.current} day streak
-              </Text>
-            </View>
-          )}
-        </View>
-      </Animated.View>
+  if (isLoading) {
+    return (
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={Brand.orange} />
+      </View>
+    );
+  }
 
-      {isLoading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={Brand.orange} />
-        </View>
-      ) : !prompt ? (
-        /* No prompt yet today */
+  if (!prompt) {
+    return (
+      <View style={[styles.centered, { backgroundColor: colors.background, paddingTop: insets.top }]}>
         <Animated.View entering={FadeInUp.duration(500).springify()} style={styles.emptyState}>
           <Text style={styles.emptyEmoji}>⏳</Text>
-          <Text style={[styles.emptyTitle, { color: colors.text }]}>
-            No prompt yet today
-          </Text>
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>{"No prompt yet today"}</Text>
           <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
             {"Today's prompt drops at a random time.\nTurn on notifications so you don't miss it!"}
           </Text>
         </Animated.View>
-      ) : hasSubmitted ? (
-        /* Already submitted */
-        <View style={styles.submittedSection}>
-          <PromptCard prompt={prompt} />
+      </View>
+    );
+  }
 
-          <Animated.View entering={FadeInDown.delay(200).duration(400).springify()}>
-            <Card variant="elevated" padding="2xl" style={styles.submittedCard}>
-              <View style={styles.submittedHeader}>
-                <IconSymbol name="checkmark.circle.fill" size={24} color={colors.success} />
-                <Text style={[styles.submittedLabel, { color: colors.success }]}>
-                  YOUR TAKE
-                </Text>
-              </View>
-              <Text style={[styles.submittedBody, { color: colors.text }]}>
-                {todayTake!.body}
-              </Text>
-            </Card>
-          </Animated.View>
+  if (hasSubmitted) {
+    return (
+      <ScrollView
+        style={[styles.container, { backgroundColor: colors.background }]}
+        contentContainerStyle={[styles.submittedContent, { paddingTop: insets.top + Spacing.lg, paddingBottom: insets.bottom + Spacing['4xl'] }]}
+      >
+        <Animated.View entering={FadeIn.duration(400)} style={styles.submittedHeader}>
+          {streak.current > 0 && (
+            <View style={styles.streakPill}>
+              <Text style={styles.streakEmoji}>🔥</Text>
+              <Text style={[styles.streakText, { color: Brand.orange }]}>{streak.current} day streak</Text>
+            </View>
+          )}
+        </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(400).duration(400).springify()}>
-            <Button
-              variant="secondary"
-              size="lg"
-              onPress={() => router.push('/(tabs)/feed')}
-              style={styles.feedButton}
-            >
-              See what everyone thinks →
-            </Button>
-          </Animated.View>
-        </View>
-      ) : (
-        /* Prompt is live, submit a take */
-        <View style={styles.submitSection}>
-          <PromptCard prompt={prompt} />
-          <TakeInput onSubmit={handleSubmit} loading={submitMutation.isPending} />
+        <Animated.View entering={FadeInDown.delay(100).duration(500).springify()} style={styles.submittedPromptBox}>
+          <View style={[styles.categoryPill, { backgroundColor: `${category!.color}20` }]}>
+            <Text style={styles.categoryEmoji}>{category!.emoji}</Text>
+            <Text style={[styles.categoryLabel, { color: category!.color }]}>{category!.label}</Text>
+          </View>
+          <Text style={[styles.promptTextLarge, { color: colors.textSecondary }]}>{prompt.text}</Text>
+        </Animated.View>
+
+        <Animated.View entering={FadeInDown.delay(250).duration(500).springify()} style={[styles.yourTakeBox, { backgroundColor: colors.surface, borderColor: Brand.orange }]}>
+          <View style={styles.yourTakeHeader}>
+            <IconSymbol name="checkmark.circle.fill" size={18} color={Brand.orange} />
+            <Text style={[styles.yourTakeLabel, { color: Brand.orange }]}>YOUR TAKE</Text>
+          </View>
+          <Text style={[styles.yourTakeBody, { color: colors.text }]}>{todayTake!.body}</Text>
+        </Animated.View>
+
+        <Animated.View entering={FadeInDown.delay(400).duration(400).springify()}>
+          <Button variant="secondary" size="lg" onPress={() => router.push('/(tabs)/feed')} style={styles.feedBtn}>
+            See what everyone thinks →
+          </Button>
+        </Animated.View>
+      </ScrollView>
+    );
+  }
+
+  // Main state: prompt live, no take yet
+  return (
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <View style={[styles.fullScreen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+
+        {/* Top bar */}
+        <Animated.View entering={FadeIn.duration(400)} style={styles.topBar}>
+          <View style={[styles.categoryPill, { backgroundColor: `${category!.color}20` }]}>
+            <Text style={styles.categoryEmoji}>{category!.emoji}</Text>
+            <Text style={[styles.categoryLabel, { color: category!.color }]}>{category!.label}</Text>
+          </View>
+          {streak.current > 0 && (
+            <View style={styles.streakPill}>
+              <Text style={styles.streakEmoji}>🔥</Text>
+              <Text style={[styles.streakText, { color: Brand.orange }]}>{streak.current}</Text>
+            </View>
+          )}
+        </Animated.View>
+
+        {/* Prompt — center of screen */}
+        <Animated.View
+          entering={FadeInUp.delay(100).duration(600).springify()}
+          style={styles.promptCenter}
+        >
+          <Text style={[styles.promptTextHuge, { color: colors.text }]}>{prompt.text}</Text>
+          <Text style={[styles.promptHint, { color: colors.textTertiary }]}>
+            {"What's your take?"}
+          </Text>
+        </Animated.View>
+
+        {/* Input area — bottom */}
+        <Animated.View
+          entering={FadeInDown.delay(200).duration(500).springify()}
+          style={[styles.inputArea, { borderTopColor: colors.border }]}
+        >
+          <Pressable style={styles.inputWrapper} onPress={() => inputRef.current?.focus()}>
+            <TextInput
+              ref={inputRef}
+              style={[styles.input, { color: colors.text }]}
+              placeholder="Drop your take..."
+              placeholderTextColor={colors.textTertiary}
+              value={text}
+              onChangeText={(t) => setText(t.slice(0, MAX_LENGTH))}
+              multiline
+              maxLength={MAX_LENGTH}
+              selectionColor={Brand.orange}
+              cursorColor={Brand.orange}
+              textAlignVertical="top"
+            />
+          </Pressable>
+
+          <View style={styles.inputFooter}>
+            <Text style={[styles.charCount, { color: isNearLimit ? Brand.orange : colors.textTertiary }]}>
+              {text.length}/{MAX_LENGTH}
+            </Text>
+            <Animated.View style={submitStyle}>
+              <Button
+                size="md"
+                onPress={handleSubmit}
+                loading={submitMutation.isPending}
+                disabled={text.trim().length === 0}
+              >
+                Submit Take
+              </Button>
+            </Animated.View>
+          </View>
 
           {submitMutation.isError && (
             <Text style={[styles.errorText, { color: colors.danger }]}>
               {submitMutation.error?.message ?? 'Something went wrong'}
             </Text>
           )}
-        </View>
-      )}
-    </ScrollView>
+        </Animated.View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: Spacing.xl,
-    gap: Spacing.xl,
-  },
-  header: {
+  container: { flex: 1 },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  fullScreen: { flex: 1 },
+  topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.lg,
   },
-  headerTitle: {
-    ...Typography.largeTitle,
-  },
-  streakRow: {
+  categoryPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.xs,
-    marginTop: Spacing.xs,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs,
+    borderRadius: Radius.full,
   },
-  streakEmoji: {
-    fontSize: 16,
-  },
-  streakText: {
-    ...Typography.subhead,
-    fontWeight: '600',
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: Spacing['6xl'],
-  },
-  emptyState: {
-    alignItems: 'center',
-    paddingVertical: Spacing['5xl'],
-    gap: Spacing.md,
-  },
-  emptyEmoji: {
-    fontSize: 48,
-    marginBottom: Spacing.sm,
-  },
-  emptyTitle: {
-    ...Typography.title2,
-    textAlign: 'center',
-  },
-  emptySubtitle: {
-    ...Typography.body,
-    textAlign: 'center',
-    lineHeight: 24,
-  },
-  submitSection: {
-    gap: Spacing.xl,
-  },
-  submittedSection: {
-    gap: Spacing.xl,
-  },
-  submittedCard: {
-    gap: Spacing.md,
-  },
-  submittedHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  submittedLabel: {
+  categoryEmoji: { fontSize: 14 },
+  categoryLabel: {
     ...Typography.captionSmall,
     fontWeight: '700',
     letterSpacing: 1,
   },
-  submittedBody: {
+  streakPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  streakEmoji: { fontSize: 16 },
+  streakText: {
+    ...Typography.subhead,
+    fontWeight: '700',
+  },
+  promptCenter: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing['2xl'],
+    gap: Spacing.lg,
+  },
+  promptTextHuge: {
+    fontSize: 30,
+    fontWeight: '800',
+    lineHeight: 40,
+    letterSpacing: -0.5,
+  },
+  promptHint: {
+    ...Typography.body,
+    fontStyle: 'italic',
+  },
+  inputArea: {
+    paddingHorizontal: Spacing.xl,
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.xl,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.md,
+  },
+  inputWrapper: {
+    minHeight: 100,
+  },
+  input: {
     ...Typography.body,
     lineHeight: 24,
+    minHeight: 100,
   },
-  feedButton: {
-    width: '100%',
+  inputFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
+  charCount: { ...Typography.caption },
   errorText: {
     ...Typography.subhead,
     textAlign: 'center',
+  },
+  // Submitted state
+  submittedContent: {
+    paddingHorizontal: Spacing.xl,
+    gap: Spacing.xl,
+  },
+  submittedHeader: {
+    alignItems: 'flex-start',
+  },
+  submittedPromptBox: {
+    gap: Spacing.md,
+  },
+  promptTextLarge: {
+    fontSize: 22,
+    fontWeight: '700',
+    lineHeight: 30,
+    letterSpacing: -0.3,
+  },
+  yourTakeBox: {
+    borderWidth: 1.5,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    gap: Spacing.sm,
+  },
+  yourTakeHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  yourTakeLabel: {
+    ...Typography.captionSmall,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  yourTakeBody: {
+    ...Typography.body,
+    lineHeight: 24,
+  },
+  feedBtn: { width: '100%' },
+  emptyState: {
+    alignItems: 'center',
+    paddingHorizontal: Spacing['3xl'],
+    gap: Spacing.md,
+  },
+  emptyEmoji: { fontSize: 56, marginBottom: Spacing.sm },
+  emptyTitle: { ...Typography.title2, textAlign: 'center' },
+  emptySubtitle: {
+    ...Typography.body,
+    textAlign: 'center',
+    lineHeight: 24,
   },
 });
