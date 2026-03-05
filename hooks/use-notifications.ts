@@ -19,6 +19,9 @@ export function useNotifications() {
       }
     });
 
+    // Expo Go doesn't fully support expo-notifications — guard all calls
+    if (!Notifications.addNotificationReceivedListener) return;
+
     // Listen for incoming notifications while app is foregrounded
     notificationListener.current = Notifications.addNotificationReceivedListener(
       (_notification) => {
@@ -34,10 +37,10 @@ export function useNotifications() {
     );
 
     return () => {
-      if (notificationListener.current) {
+      if (notificationListener.current && Notifications.removeNotificationSubscription) {
         Notifications.removeNotificationSubscription(notificationListener.current);
       }
-      if (responseListener.current) {
+      if (responseListener.current && Notifications.removeNotificationSubscription) {
         Notifications.removeNotificationSubscription(responseListener.current);
       }
     };
