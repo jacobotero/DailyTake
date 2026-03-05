@@ -22,12 +22,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Button } from '@/components/ui/button';
-import { useTodayPrompt } from '@/hooks/use-today-prompt';
+import { useDayStatus } from '@/hooks/use-today-prompt';
 import { useTodayTake, useSubmitTake } from '@/hooks/use-take';
 import { useStreak } from '@/hooks/use-streak';
 import { useAuth } from '@/providers/auth-provider';
 import { Brand, Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import type { Prompt } from '@/lib/types';
 
 const CATEGORY_META: Record<string, { label: string; emoji: string; color: string }> = {
   hot_take: { label: 'HOT TAKE', emoji: '🔥', color: '#FF6B35' },
@@ -36,6 +37,16 @@ const CATEGORY_META: Record<string, { label: string; emoji: string; color: strin
 };
 
 const MAX_LENGTH = 500;
+
+function CategoryPill({ prompt }: { prompt: Prompt }) {
+  const meta = CATEGORY_META[prompt.category] ?? CATEGORY_META.hot_take;
+  return (
+    <View style={[styles.categoryPill, { backgroundColor: `${meta.color}20` }]}>
+      <Text style={styles.categoryEmoji}>{meta.emoji}</Text>
+      <Text style={[styles.categoryLabel, { color: meta.color }]}>{meta.label}</Text>
+    </View>
+  );
+}
 
 export default function TodayScreen() {
   const insets = useSafeAreaInsets();
@@ -46,8 +57,11 @@ export default function TodayScreen() {
   const [text, setText] = useState('');
   const inputRef = useRef<TextInput>(null);
 
-  const { data: prompt, isLoading: promptLoading } = useTodayPrompt();
+  const { data: dayStatus, isLoading: statusLoading } = useDayStatus();
+  const prompt = dayStatus?.livePrompt ?? null;
+
   const { data: todayTake, isLoading: takeLoading } = useTodayTake(prompt?.id);
+  const { data: yesterdayTake } = useTodayTake(dayStatus?.yesterdayPrompt?.id);
   const submitMutation = useSubmitTake();
 
   const submitScale = useSharedValue(1);
@@ -61,9 +75,8 @@ export default function TodayScreen() {
     submitMutation.mutate({ promptId: prompt.id, body: text.trim() });
   };
 
-  const isLoading = promptLoading || takeLoading;
+  const isLoading = statusLoading || takeLoading;
   const hasSubmitted = !!todayTake;
-  const category = prompt ? (CATEGORY_META[prompt.category] ?? CATEGORY_META.hot_take) : null;
   const isNearLimit = text.length > MAX_LENGTH * 0.85;
 
   if (isLoading) {
@@ -74,6 +87,81 @@ export default function TodayScreen() {
     );
   }
 
+  // ─── Coming soon: today has a prompt scheduled but not dropped yet ────────
+  if (!prompt && dayStatus?.comingSoon) {
+    const yp = dayStatus.yesterdayPrompt;
+    const ypMeta = yp ? (CATEGORY_META[yp.category] ?? CATEGORY_META.hot_take) : null;
+
+    return (
+      <ScrollView
+        style={[styles.container, { backgroundColor: colors.background }]}
+        contentContainerStyle={[styles.comingSoonContent, { paddingTop: insets.top + Spacing.lg, paddingBottom: insets.bottom + Spacing['4xl'] }]}
+      >
+        {/* Banner */}
+        <Animated.View entering={FadeIn.duration(400)} style={[styles.comingSoonBanner, { backgroundColor: Brand.orangeMuted, borderColor: `${Brand.orange}40` }]}>
+          <Text style={styles.comingSoonBannerEmoji}>⏳</Text>
+          <View style={styles.comingSoonBannerText}>
+            <Text style={[styles.comingSoonTitle, { color: Brand.orange }]}>{"New prompt dropping today"}</Text>
+            <Text style={[styles.comingSoonSub, { color: colors.textSecondary }]}>{"Check back between 12pm – 6pm"}</Text>
+          </View>
+        </Animated.View>
+
+        {/* Yesterday's prompt */}
+        {yp && ypMeta && (
+          <>
+            <Animated.View entering={FadeInDown.delay(100).duration(400).springify()}>
+              <Text style={[styles.sectionLabel, { color: colors.textTertiary }]}>{"YESTERDAY'S PROMPT"}</Text>
+              <View style={[styles.yesterdayPromptBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <View style={[styles.categoryPill, { backgroundColor: `${ypMeta.color}20` }]}>
+                  <Text style={styles.categoryEmoji}>{ypMeta.emoji}</Text>
+                  <Text style={[styles.categoryLabel, { color: ypMeta.color }]}>{ypMeta.label}</Text>
+                </View>
+                <Text style={[styles.yesterdayPromptText, { color: colors.textSecondary }]}>{yp.text}</Text>
+              </View>
+            </Animated.View>
+
+            {/* User's take on yesterday */}
+            {yesterdayTake && (
+              <Animated.View entering={FadeInDown.delay(200).duration(400).springify()}>
+                <Pressable
+                  style={[styles.yourTakeBox, { backgroundColor: colors.surface, borderColor: Brand.orange }]}
+                  onPress={() => router.push(`/take/${yesterdayTake.id}`)}
+                >
+                  <View style={styles.yourTakeHeader}>
+                    <IconSymbol name="checkmark.circle.fill" size={18} color={Brand.orange} />
+                    <Text style={[styles.yourTakeLabel, { color: Brand.orange }]}>YOUR TAKE</Text>
+                  </View>
+                  <Text style={[styles.yourTakeBody, { color: colors.text }]}>{yesterdayTake.body}</Text>
+                  <View style={[styles.yourTakeFooter, { borderTopColor: colors.border }]}>
+                    <View style={styles.yourTakeStat}>
+                      <IconSymbol name="heart.fill" size={14} color={colors.textTertiary} />
+                      <Text style={[styles.yourTakeStatText, { color: colors.textTertiary }]}>{yesterdayTake.like_count}</Text>
+                    </View>
+                    <View style={styles.yourTakeStat}>
+                      <IconSymbol name="bubble.left.fill" size={14} color={colors.textTertiary} />
+                      <Text style={[styles.yourTakeStatText, { color: colors.textTertiary }]}>{yesterdayTake.reply_count}</Text>
+                    </View>
+                    <View style={styles.yourTakeViewHint}>
+                      <Text style={[styles.yourTakeViewText, { color: colors.textTertiary }]}>View comments</Text>
+                      <IconSymbol name="chevron.right" size={12} color={colors.textTertiary} />
+                    </View>
+                  </View>
+                </Pressable>
+              </Animated.View>
+            )}
+
+            <Animated.View entering={FadeInDown.delay(300).duration(400).springify()}>
+              <Button variant="secondary" size="lg" onPress={() => router.push('/(tabs)/feed')} style={styles.feedBtn}>
+                {"See yesterday's takes →"}
+              </Button>
+            </Animated.View>
+          </>
+        )}
+      </ScrollView>
+    );
+  }
+
+  // ─── No prompt at all ─────────────────────────────────────────────────────
   if (!prompt) {
     return (
       <View style={[styles.centered, { backgroundColor: colors.background, paddingTop: insets.top }]}>
@@ -81,13 +169,14 @@ export default function TodayScreen() {
           <Text style={styles.emptyEmoji}>⏳</Text>
           <Text style={[styles.emptyTitle, { color: colors.text }]}>{"No prompt yet today"}</Text>
           <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-            {"Today's prompt drops at a random time.\nTurn on notifications so you don't miss it!"}
+            {"Today's prompt drops between 12pm – 6pm.\nTurn on notifications so you don't miss it!"}
           </Text>
         </Animated.View>
       </View>
     );
   }
 
+  // ─── Submitted state ──────────────────────────────────────────────────────
   if (hasSubmitted) {
     return (
       <ScrollView
@@ -104,10 +193,7 @@ export default function TodayScreen() {
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(100).duration(500).springify()} style={styles.submittedPromptBox}>
-          <View style={[styles.categoryPill, { backgroundColor: `${category!.color}20` }]}>
-            <Text style={styles.categoryEmoji}>{category!.emoji}</Text>
-            <Text style={[styles.categoryLabel, { color: category!.color }]}>{category!.label}</Text>
-          </View>
+          <CategoryPill prompt={prompt} />
           <Text style={[styles.promptTextLarge, { color: colors.textSecondary }]}>{prompt.text}</Text>
         </Animated.View>
 
@@ -140,14 +226,14 @@ export default function TodayScreen() {
 
         <Animated.View entering={FadeInDown.delay(400).duration(400).springify()}>
           <Button variant="secondary" size="lg" onPress={() => router.push('/(tabs)/feed')} style={styles.feedBtn}>
-            See what everyone thinks →
+            {"See what everyone thinks →"}
           </Button>
         </Animated.View>
       </ScrollView>
     );
   }
 
-  // Main state: prompt live, no take yet
+  // ─── Main state: prompt live, no take yet ─────────────────────────────────
   return (
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: colors.background }]}
@@ -157,10 +243,7 @@ export default function TodayScreen() {
 
         {/* Top bar */}
         <Animated.View entering={FadeIn.duration(400)} style={styles.topBar}>
-          <View style={[styles.categoryPill, { backgroundColor: `${category!.color}20` }]}>
-            <Text style={styles.categoryEmoji}>{category!.emoji}</Text>
-            <Text style={[styles.categoryLabel, { color: category!.color }]}>{category!.label}</Text>
-          </View>
+          <CategoryPill prompt={prompt} />
           {streak.current > 0 && (
             <View style={styles.streakPill}>
               <Text style={styles.streakEmoji}>🔥</Text>
@@ -264,6 +347,47 @@ const styles = StyleSheet.create({
     ...Typography.subhead,
     fontWeight: '700',
   },
+  // Coming soon
+  comingSoonContent: {
+    paddingHorizontal: Spacing.xl,
+    gap: Spacing.xl,
+  },
+  comingSoonBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    padding: Spacing.lg,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+  },
+  comingSoonBannerEmoji: { fontSize: 28 },
+  comingSoonBannerText: { flex: 1, gap: 2 },
+  comingSoonTitle: {
+    ...Typography.headline,
+    fontWeight: '700',
+  },
+  comingSoonSub: {
+    ...Typography.subhead,
+  },
+  sectionLabel: {
+    ...Typography.captionSmall,
+    fontWeight: '700',
+    letterSpacing: 1,
+    marginBottom: Spacing.sm,
+  },
+  yesterdayPromptBox: {
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    padding: Spacing.lg,
+    gap: Spacing.md,
+  },
+  yesterdayPromptText: {
+    fontSize: 20,
+    fontWeight: '700',
+    lineHeight: 28,
+    letterSpacing: -0.2,
+  },
+  // Prompt center
   promptCenter: {
     flex: 1,
     justifyContent: 'center',
@@ -285,6 +409,7 @@ const styles = StyleSheet.create({
     ...Typography.body,
     fontStyle: 'italic',
   },
+  // Input area
   inputArea: {
     paddingHorizontal: Spacing.xl,
     paddingTop: Spacing.lg,
@@ -375,6 +500,7 @@ const styles = StyleSheet.create({
     ...Typography.caption,
   },
   feedBtn: { width: '100%' },
+  // Empty state
   emptyState: {
     alignItems: 'center',
     paddingHorizontal: Spacing['3xl'],
