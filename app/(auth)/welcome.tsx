@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -143,35 +143,12 @@ export default function WelcomeScreen() {
   const [activeIndex, setActiveIndex] = useState(0);
   const flatListRef = useRef<FlatList>(null);
   const scrollX = useSharedValue(0);
-  const autoPlayRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const isUserScrolling = useRef(false);
 
-  const startAutoPlay = useCallback(() => {
-    if (autoPlayRef.current) clearInterval(autoPlayRef.current);
-    autoPlayRef.current = setInterval(() => {
-      if (!isUserScrolling.current) {
-        setActiveIndex((prev) => {
-          const next = (prev + 1) % SLIDES.length;
-          flatListRef.current?.scrollToIndex({ index: next, animated: true });
-          return next;
-        });
-      }
-    }, 3000);
-  }, []);
-
-  useEffect(() => {
-    startAutoPlay();
-    return () => {
-      if (autoPlayRef.current) clearInterval(autoPlayRef.current);
-    };
-  }, [startAutoPlay]);
 
   const handleScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const index = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
     setActiveIndex(index);
     scrollX.value = e.nativeEvent.contentOffset.x;
-    isUserScrolling.current = false;
-    startAutoPlay();
   };
 
   const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -204,9 +181,7 @@ export default function WelcomeScreen() {
           scrollEventThrottle={16}
           onMomentumScrollEnd={handleScrollEnd}
           onScrollBeginDrag={() => {
-            isUserScrolling.current = true;
-            if (autoPlayRef.current) clearInterval(autoPlayRef.current);
-          }}
+            }}
           renderItem={({ item, index }) => (
             <Slide item={item} index={index} scrollX={scrollX} />
           )}
@@ -226,7 +201,6 @@ export default function WelcomeScreen() {
                 flatListRef.current?.scrollToIndex({ index: i, animated: true });
                 setActiveIndex(i);
                 scrollX.value = withTiming(i * SCREEN_WIDTH);
-                startAutoPlay();
               }}
             >
               <Dot index={i} activeIndex={activeIndex} />
