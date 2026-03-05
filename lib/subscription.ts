@@ -1,36 +1,43 @@
 import { Platform } from 'react-native';
-import Purchases, {
-  PurchasesPackage,
-  CustomerInfo,
-  LOG_LEVEL,
-} from 'react-native-purchases';
+import type { PurchasesPackage } from 'react-native-purchases';
 
-const REVENUECAT_API_KEY_APPLE = 'your_apple_api_key';
-const REVENUECAT_API_KEY_GOOGLE = 'your_google_api_key';
+const REVENUECAT_API_KEY_APPLE = process.env.EXPO_PUBLIC_REVENUECAT_APPLE_KEY ?? '';
+const REVENUECAT_API_KEY_GOOGLE = process.env.EXPO_PUBLIC_REVENUECAT_GOOGLE_KEY ?? '';
 const ENTITLEMENT_ID = 'premium';
 
+const isConfigured = () =>
+  REVENUECAT_API_KEY_APPLE.length > 0 || REVENUECAT_API_KEY_GOOGLE.length > 0;
+
+let Purchases: any = null;
 let isInitialized = false;
 
+async function getPurchases() {
+  if (!isConfigured()) return null;
+  if (!Purchases) {
+    try {
+      Purchases = require('react-native-purchases').default;
+    } catch {
+      return null;
+    }
+  }
+  return Purchases;
+}
+
 export async function initRevenueCat(userId?: string): Promise<void> {
-  if (isInitialized) return;
+  if (isInitialized || !isConfigured()) return;
+  const sdk = await getPurchases();
+  if (!sdk) return;
 
   const apiKey = Platform.OS === 'ios' ? REVENUECAT_API_KEY_APPLE : REVENUECAT_API_KEY_GOOGLE;
-
-  // Skip init if placeholder keys are still set
-  if (apiKey.startsWith('your_')) return;
-
-  Purchases.configure({ apiKey, appUserID: userId });
-
-  if (__DEV__) {
-    Purchases.setLogLevel(LOG_LEVEL.DEBUG);
-  }
-
+  sdk.configure({ apiKey, appUserID: userId });
   isInitialized = true;
 }
 
 export async function checkPremiumStatus(): Promise<boolean> {
   try {
-    const customerInfo = await Purchases.getCustomerInfo();
+    const sdk = await getPurchases();
+    if (!sdk) return false;
+    const customerInfo = await sdk.getCustomerInfo();
     return customerInfo.entitlements.active[ENTITLEMENT_ID] !== undefined;
   } catch {
     return false;
@@ -39,10 +46,10 @@ export async function checkPremiumStatus(): Promise<boolean> {
 
 export async function getOfferings(): Promise<PurchasesPackage[]> {
   try {
-    const offerings = await Purchases.getOfferings();
-    if (offerings.current) {
-      return offerings.current.availablePackages;
-    }
+    const sdk = await getPurchases();
+    if (!sdk) return [];
+    const offerings = await sdk.getOfferings();
+    if (offerings.current) return offerings.current.availablePackages;
     return [];
   } catch {
     return [];
@@ -51,19 +58,21 @@ export async function getOfferings(): Promise<PurchasesPackage[]> {
 
 export async function purchasePackage(pkg: PurchasesPackage): Promise<boolean> {
   try {
-    const { customerInfo } = await Purchases.purchasePackage(pkg);
+    const sdk = await getPurchases();
+    if (!sdk) return false;
+    const { customerInfo } = await sdk.purchasePackage(pkg);
     return customerInfo.entitlements.active[ENTITLEMENT_ID] !== undefined;
   } catch (error: any) {
-    if (error.userCancelled) {
-      return false;
-    }
+    if (error.userCancelled) return false;
     throw error;
   }
 }
 
 export async function restorePurchases(): Promise<boolean> {
   try {
-    const customerInfo = await Purchases.restorePurchases();
+    const sdk = await getPurchases();
+    if (!sdk) return false;
+    const customerInfo = await sdk.restorePurchases();
     return customerInfo.entitlements.active[ENTITLEMENT_ID] !== undefined;
   } catch {
     return false;
@@ -72,8 +81,10 @@ export async function restorePurchases(): Promise<boolean> {
 
 export async function identifyUser(userId: string): Promise<void> {
   try {
-    await Purchases.logIn(userId);
+    const sdk = await getPurchases();
+    if (!sdk) return;
+    await sdk.logIn(userId);
   } catch {
-    // Silently fail — user just won't have synced purchases
+    // Silently fail
   }
 }

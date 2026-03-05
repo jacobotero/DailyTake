@@ -32,6 +32,8 @@ export default function SubscriptionScreen() {
   const isPremium = profile?.is_premium ?? false;
 
   useEffect(() => {
+    // Skip if RevenueCat not configured yet
+    if (!process.env.EXPO_PUBLIC_REVENUECAT_APPLE_KEY) return;
     getOfferings().then(setPackages);
   }, []);
 
