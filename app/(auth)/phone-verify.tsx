@@ -19,20 +19,22 @@ import { Brand, Colors, Radius, Spacing, Typography } from '@/constants/theme';
 export default function PhoneVerifyScreen() {
   const insets = useSafeAreaInsets();
   const { signInWithOtp, verifyOtp } = useAuth();
-  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
-  const [step, setStep] = useState<'email' | 'otp'>('email');
+  const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const formattedPhone = phone.startsWith('+') ? phone : `+1${phone.replace(/\D/g, '')}`;
+
   const handleSendOtp = async () => {
-    if (!email.includes('@')) {
-      setError('Enter a valid email address');
+    if (phone.replace(/\D/g, '').length < 10) {
+      setError('Enter a valid phone number');
       return;
     }
     setLoading(true);
     setError('');
-    const { error: err } = await signInWithOtp(email.trim().toLowerCase());
+    const { error: err } = await signInWithOtp(formattedPhone);
     setLoading(false);
     if (err) {
       setError(err.message);
@@ -43,12 +45,12 @@ export default function PhoneVerifyScreen() {
 
   const handleVerifyOtp = async () => {
     if (otp.length < 6) {
-      setError('Enter the code');
+      setError('Enter the 6-digit code');
       return;
     }
     setLoading(true);
     setError('');
-    const { error: err } = await verifyOtp(email.trim().toLowerCase(), otp);
+    const { error: err } = await verifyOtp(formattedPhone, otp);
     setLoading(false);
     if (err) {
       setError(err.message);
@@ -68,41 +70,44 @@ export default function PhoneVerifyScreen() {
         ]}
       >
         <Pressable
-          onPress={() => (step === 'otp' ? setStep('email') : router.back())}
+          onPress={() => (step === 'otp' ? setStep('phone') : router.back())}
           style={styles.backButton}
         >
           <IconSymbol name="chevron.left" size={24} color={Colors.dark.text} />
         </Pressable>
 
-        {step === 'email' ? (
+        {step === 'phone' ? (
           <Animated.View
-            key="email"
+            key="phone"
             entering={FadeInUp.duration(400).springify()}
             style={styles.content}
           >
             <View style={styles.header}>
-              <Text style={styles.title}>{"What's your\nemail?"}</Text>
+              <Text style={styles.title}>{"What's your\nphone number?"}</Text>
               <Text style={styles.subtitle}>
-                {"We'll email you a code to sign in."}
+                {"We'll text you a code to verify it's you."}
               </Text>
             </View>
 
-            <TextInput
-              style={styles.emailField}
-              placeholder="you@example.com"
-              placeholderTextColor={Colors.dark.textTertiary}
-              value={email}
-              onChangeText={(text) => {
-                setEmail(text);
-                setError('');
-              }}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoComplete="email"
-              autoFocus
-              selectionColor={Brand.orange}
-              cursorColor={Brand.orange}
-            />
+            <View style={styles.phoneInput}>
+              <View style={styles.countryCode}>
+                <Text style={styles.countryCodeText}>🇺🇸 +1</Text>
+              </View>
+              <TextInput
+                style={styles.phoneField}
+                placeholder="(555) 000-0000"
+                placeholderTextColor={Colors.dark.textTertiary}
+                value={phone}
+                onChangeText={(text) => {
+                  setPhone(text);
+                  setError('');
+                }}
+                keyboardType="phone-pad"
+                autoFocus
+                selectionColor={Brand.orange}
+                cursorColor={Brand.orange}
+              />
+            </View>
 
             {error ? (
               <Animated.Text entering={FadeInDown.duration(200)} style={styles.error}>
@@ -114,7 +119,7 @@ export default function PhoneVerifyScreen() {
               size="lg"
               onPress={handleSendOtp}
               loading={loading}
-              disabled={!email.includes('@')}
+              disabled={phone.replace(/\D/g, '').length < 10}
               style={styles.button}
             >
               Send Code
@@ -128,7 +133,7 @@ export default function PhoneVerifyScreen() {
           >
             <View style={styles.header}>
               <Text style={styles.title}>Enter the code</Text>
-              <Text style={styles.subtitle}>Sent to {email}</Text>
+              <Text style={styles.subtitle}>Sent to {formattedPhone}</Text>
             </View>
 
             <View style={styles.otpContainer}>
@@ -168,7 +173,7 @@ export default function PhoneVerifyScreen() {
               size="lg"
               onPress={handleVerifyOtp}
               loading={loading}
-              disabled={otp.length < 6 || loading}
+              disabled={otp.length < 6}
               style={styles.button}
             >
               Verify
@@ -214,7 +219,26 @@ const styles = StyleSheet.create({
     ...Typography.body,
     color: Colors.dark.textSecondary,
   },
-  emailField: {
+  phoneInput: {
+    flexDirection: 'row',
+    gap: Spacing.md,
+  },
+  countryCode: {
+    height: 56,
+    paddingHorizontal: Spacing.lg,
+    backgroundColor: Colors.dark.surface,
+    borderRadius: Radius.md,
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: Colors.dark.border,
+  },
+  countryCodeText: {
+    ...Typography.body,
+    color: Colors.dark.text,
+    fontWeight: '500',
+  },
+  phoneField: {
+    flex: 1,
     height: 56,
     paddingHorizontal: Spacing.lg,
     backgroundColor: Colors.dark.surface,
@@ -224,6 +248,7 @@ const styles = StyleSheet.create({
     ...Typography.body,
     color: Colors.dark.text,
     fontSize: 18,
+    letterSpacing: 0.5,
   },
   otpContainer: {
     flexDirection: 'row',

@@ -13,8 +13,8 @@ type AuthState = {
 };
 
 type AuthContextType = AuthState & {
-  signInWithOtp: (email: string) => Promise<{ error: Error | null }>;
-  verifyOtp: (email: string, token: string) => Promise<{ error: Error | null }>;
+  signInWithOtp: (phone: string) => Promise<{ error: Error | null }>;
+  verifyOtp: (phone: string, token: string) => Promise<{ error: Error | null }>;
   createProfile: (username: string) => Promise<{ error: Error | null }>;
   updateProfile: (updates: Partial<Profile>) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
@@ -86,19 +86,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return data;
   }
 
-  async function signInWithOtp(email: string) {
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: true },
-    });
+  async function signInWithOtp(phone: string) {
+    const { error } = await supabase.auth.signInWithOtp({ phone });
     return { error: error ? new Error(error.message) : null };
   }
 
-  async function verifyOtp(email: string, token: string) {
+  async function verifyOtp(phone: string, token: string) {
     const { error } = await supabase.auth.verifyOtp({
-      email,
+      phone,
       token,
-      type: 'email',
+      type: 'sms',
     });
     return { error: error ? new Error(error.message) : null };
   }
