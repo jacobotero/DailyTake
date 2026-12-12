@@ -7,6 +7,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAuth } from '@/providers/auth-provider';
 import {
   getOfferings,
+  initRevenueCat,
   purchasePackage,
   restorePurchases,
 } from '@/lib/subscription';
@@ -24,7 +25,7 @@ const PREMIUM_FEATURES = [
 export default function SubscriptionScreen() {
   const colorScheme = useColorScheme() ?? 'dark';
   const colors = Colors[colorScheme];
-  const { profile, updateProfile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const [packages, setPackages] = useState<PurchasesPackage[]>([]);
   const [purchasing, setPurchasing] = useState(false);
   const [restoring, setRestoring] = useState(false);
@@ -34,8 +35,11 @@ export default function SubscriptionScreen() {
   useEffect(() => {
     // Skip if RevenueCat not configured yet
     if (!process.env.EXPO_PUBLIC_REVENUECAT_APPLE_KEY) return;
-    getOfferings().then(setPackages);
-  }, []);
+    // Tie purchases to the Supabase user id so the webhook can find the profile
+    initRevenueCat(user?.id)
+      .then(getOfferings)
+      .then(setPackages);
+  }, [user?.id]);
 
   const handlePurchase = async () => {
     const pkg = packages[0];
@@ -47,7 +51,8 @@ export default function SubscriptionScreen() {
     try {
       const success = await purchasePackage(pkg);
       if (success) {
-        await updateProfile({ is_premium: true });
+        // is_premium is set server-side by the revenuecat-webhook function
+        await refreshProfile();
         Alert.alert('Welcome to Premium!', 'You now have access to all premium features.');
       }
     } catch (error: any) {
@@ -62,7 +67,8 @@ export default function SubscriptionScreen() {
     try {
       const success = await restorePurchases();
       if (success) {
-        await updateProfile({ is_premium: true });
+        // is_premium is set server-side by the revenuecat-webhook function
+        await refreshProfile();
         Alert.alert('Restored!', 'Your premium subscription has been restored.');
       } else {
         Alert.alert('No Subscription Found', 'We could not find an active subscription for your account.');

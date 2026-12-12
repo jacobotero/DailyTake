@@ -1,50 +1,48 @@
-# Welcome to your Expo app 👋
+# DailyTake
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A mobile app built around one question a day. Each day a new prompt drops at a random time between noon and 6 PM (a hot take, a prediction or a thought experiment). You post your take, then see what your friends said, like and reply to their takes, and keep a daily streak going.
 
-## Get started
+## Features
 
-1. Install dependencies
+- **Daily prompt drop** at a random time in a noon–6 PM window, with yesterday's prompt shown while you wait
+- **Takes, likes and replies** in a friends feed
+- **Friends** with requests and profiles
+- **Streaks** (current and longest)
+- **Push notifications** when the prompt drops, with in-app notification settings
+- **Email one-time-code sign-in**, usernames and profile photos
 
-   ```bash
-   npm install
-   ```
+## Tech stack
 
-2. Start the app
+| Layer | Technology |
+|---|---|
+| App | React Native with Expo and Expo Router, TypeScript |
+| Data | Supabase (PostgreSQL with row-level security, auth, storage) |
+| Server jobs | Supabase Edge Functions: daily prompt scheduler, push notification sender and RevenueCat webhook |
+| State | TanStack Query |
+| Subscriptions | RevenueCat |
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Running it
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Create a Supabase project, run `supabase/migration.sql` in its SQL editor, then create a `.env` file with:
 
-## Learn more
+```env
+EXPO_PUBLIC_SUPABASE_URL=your-project-url
+EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Premium subscriptions use RevenueCat (`EXPO_PUBLIC_REVENUECAT_APPLE_KEY`, `EXPO_PUBLIC_REVENUECAT_GOOGLE_KEY`) and are optional for local development. Premium status is only ever set server-side: the `revenuecat-webhook` Edge Function updates it, and a database trigger ignores any change to it from the app. Setup steps are at the top of `supabase/functions/revenuecat-webhook/index.ts`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Project layout
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```
+app/                  screens (Expo Router): auth, tabs (today, feed, friends, profile), settings
+components/ hooks/ lib/
+supabase/
+├── migration.sql     tables, indexes and row-level security policies
+└── functions/        daily-prompt-scheduler, send-notifications, revenuecat-webhook
+```

@@ -30,6 +30,28 @@ CREATE POLICY "Users can update own profile"
 CREATE POLICY "Users can insert own profile"
   ON profiles FOR INSERT WITH CHECK (auth.uid() = id);
 
+-- Premium status can only be changed server-side (the revenuecat-webhook
+-- Edge Function uses the service role). App users can still edit the rest
+-- of their own profile, but any change they make to is_premium is ignored.
+CREATE OR REPLACE FUNCTION protect_premium_flag()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF current_user IN ('authenticated', 'anon') THEN
+    IF TG_OP = 'INSERT' THEN
+      NEW.is_premium := FALSE;
+    ELSIF NEW.is_premium IS DISTINCT FROM OLD.is_premium THEN
+      NEW.is_premium := OLD.is_premium;
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS protect_premium_flag_trigger ON profiles;
+CREATE TRIGGER protect_premium_flag_trigger
+  BEFORE INSERT OR UPDATE ON profiles
+  FOR EACH ROW EXECUTE FUNCTION protect_premium_flag();
+
 -- ============================================
 -- PROMPTS
 -- ============================================
